@@ -84,10 +84,9 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             cd /home/ubuntu/myapp
-            sudo fuser -k 8080/tcp || true
-            pkill -f '[j]ava -jar' || true
+            sudo fuser -k -n tcp 8080 || true
             sleep 2
-            nohup java -jar *.jar > app.log 2>&1 & < /dev/null &
-            sleep 3
+            nohup java -jar *.jar > app.log 2>&1 < /dev/null &
+            sleep 3; pgrep -f '[j]ava -jar' >/dev/null || { echo "App failed to start"; tail -n 50 app.log; exit 1; }
 
  
