@@ -56,7 +56,8 @@ jobs:
         key: ${{ secrets.EC2_SSH_KEY }}
         port: ${{ secrets.PORT }}
         script: |
-          
+
+          sudo fuser -k 8080/tcp || true
           sudo docker pull ${{ secrets.DOCKER_USERNAME }}/java:latest
           sudo docker stop java-app || true
           sudo docker rm java-app || true
