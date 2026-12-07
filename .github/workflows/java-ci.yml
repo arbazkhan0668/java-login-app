@@ -56,8 +56,8 @@ jobs:
         key: ${{ secrets.EC2_SSH_KEY }}
         port: ${{ secrets.PORT }}
         script: |
-          sudo -i
-          docker pull ${{ secrets.DOCKER_USERNAME }}/java:latest
-          docker stop java-app || true
-          docker rm java-app || true
-          docker run -d --name java-app -p 8080:8080 ${{ secrets.DOCKER_USERNAME }}/java:latest
+          
+          sudo docker pull ${{ secrets.DOCKER_USERNAME }}/java:latest
+          sudo docker stop java-app || true
+          sudo docker rm java-app || true
+          sudo docker run -d --name java-app -p 8080:8080 ${{ secrets.DOCKER_USERNAME }}/java:latest
