@@ -146,3 +146,8 @@ mvn test
 | GitHub Actions SSH error | Check `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`, and `PORT`. |
 | Container is not running | On EC2, check `sudo docker ps -a` and inspect `sudo docker logs java-app`. |
 | Application logs are needed | Run `sudo docker logs --tail 100 java-app` on EC2. |
+
+## Author
+
+**Arbaz Khan**: DevOps fresher  
+GitHub: [arbazkhan0668](https://github.com/arbazkhan0668)
