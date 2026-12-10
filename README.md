@@ -1,313 +1,148 @@
-# 🔐 Enterprise Java Auth Portal & Automated AWS EC2 Deployment Pipeline
+# Spring Boot Login App with CI/CD to AWS EC2
 
-[![Java CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=github-actions&logoColor=white)](.github/workflows/java-ci.yml)
+[![Java CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=github-actions&logoColor=white)](.github/workflows/java-ci-cd.yml)
 [![AWS EC2](https://img.shields.io/badge/Deploy-AWS%20EC2-FF9900?logo=amazon-ec2&logoColor=white)](https://aws.amazon.com/ec2/)
 [![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![Spring Security](https://img.shields.io/badge/Spring%20Security-6.x-6DB33F?logo=springsecurity&logoColor=white)](https://spring.io/projects/spring-security)
 
-A production-ready **Java Spring Boot 3 & Spring Security** web application featuring secure form-based authentication, role-based access control (RBAC), and automated zero-touch CI/CD deployment to **AWS EC2** using **GitHub Actions**.
+## About
 
----
+A Spring Boot login application with form-based authentication, a protected dashboard, and a GitHub Actions workflow that builds a Docker image, pushes it to Docker Hub, and deploys it to AWS EC2.
 
-## 📸 Project Preview & UI Showcase
+**Topics:** `devops` `github-actions` `docker` `aws-ec2` `spring-boot`
 
-| Login Screen | Authenticated User Dashboard |
-| :--- | :--- |
-| ![Login Screen](docs/screenshots/login-preview.png) | ![Dashboard Screen](docs/screenshots/dashboard-preview.png) |
-| *Modern Tailwind-styled sign-in interface* | *Protected role-based user dashboard* |
-
-> *Note: Place your screenshot images inside `docs/screenshots/` and update the image path references above for your repository.*
-
----
-
-## 📋 Table of Contents
-
-1. [Project Overview](#-project-overview)
-2. [Tech Stack & Architecture](#-tech-stack--architecture)
-3. [Project Directory Structure](#-project-directory-structure)
-4. [Step-by-Step Guide: Going Live on AWS EC2](#-step-by-step-guide-going-live-on-aws-ec2)
-   - [Phase 1: AWS EC2 Instance Provisioning](#phase-1-aws-ec2-instance-provisioning)
-   - [Phase 2: EC2 Server Initialization & Systemd Setup](#phase-2-ec2-server-initialization--systemd-setup)
-   - [Phase 3: GitHub Actions Secrets Setup](#phase-3-github-actions-secrets-setup)
-   - [Phase 4: Running the Pipeline & Automated Deployment](#phase-4-running-the-pipeline--automated-deployment)
-   - [Phase 5: Verification & Health Check](#phase-5-verification--health-check)
-5. [Application Endpoints & Security Matrix](#-application-endpoints--security-matrix)
-6. [Demo User Credentials](#-demo-user-credentials)
-7. [Automated Testing](#-automated-testing)
-8. [Server Management & Troubleshooting](#-server-management--troubleshooting)
-
----
-
-## 🌟 Project Overview
-
-This repository provides a complete template and production blueprint for building, testing, and shipping Java Spring Boot web applications:
-
-- **BCrypt Encrypted Credentials:** Passwords are encrypted using modern BCrypt hashing.
-- **Session-Based Form Security:** Protection against CSRF attacks and unauthenticated route access.
-- **Automated Health Probes:** Public `/health` endpoint for continuous health checking and deployment smoke tests.
-- **Zero-Downtime System Service:** Managed via Linux `systemd` daemon on Ubuntu EC2.
-- **Continuous Integration & Delivery:** Fully automated workflow running JUnit 5 tests, packaging executable `.jar` artifacts, and transferring builds via secure SCP/SSH to AWS EC2.
-
----
-
-## 🛠 Tech Stack & Architecture
+## Tech Stack & Deployment Flow
 
 ```text
-[ Developer Push ] ──► [ GitHub Repository (main) ]
-                              │
-                              ▼
-                   [ GitHub Actions Runner ]
-                   ├── 1. Setup JDK 17 & Maven Cache
-                   ├── 2. Run JUnit 5 Security Tests
-                   ├── 3. Package Spring Boot app.jar
-                   └── 4. SCP Build to AWS EC2 via SSH
-                              │
-                              ▼
-                      [ AWS EC2 Instance ]
-                      ├── Linux systemd Service Daemon
-                      └── Live Web App on Port 8080
+[ Push to main ]
+       |
+       v
+[ GitHub Actions: JDK 17 + Maven tests ]
+       |
+       v
+[ Build with Docker's JDK 21 stage; push image to Docker Hub ]
+       |
+       v
+[ SSH to AWS EC2: pull image and replace java-app container ]
+       |
+       v
+[ Application on port 8080 ]
 ```
 
-- **Backend:** Java 17, Spring Boot 3.3.5, Spring Security 6
-- **Frontend:** Thymeleaf, HTML5, Tailwind CSS
-- **Build & Package:** Apache Maven
-- **Testing:** JUnit 5, Spring Boot Test, Spring Security Test, MockMvc
-- **Cloud Infrastructure:** AWS EC2 (Ubuntu 22.04 LTS)
-- **Deployment Automation:** GitHub Actions (`appleboy/scp-action`, `appleboy/ssh-action`)
+- **Backend:** Java 17, Spring Boot 3.3.5, Spring Security
+- **Frontend:** Thymeleaf templates
+- **Build and tests:** Maven, JUnit 5, Spring Boot Test, MockMvc
+- **Container:** Docker, built from `dockerfile` with a JDK 21 builder stage and a Java 17 runtime
+- **Image registry:** Docker Hub
+- **Deployment:** GitHub Actions and `appleboy/ssh-action` to AWS EC2
 
----
+The Maven project targets Java 17. The Docker builder uses JDK 21, and the resulting application runs on Java 17.
 
-## 📂 Project Directory Structure
+## Project Structure
 
 ```text
 java-login-app/
-├── .github/
-│   └── workflows/
-│       └── java-ci.yml                 # Automated CI/CD pipeline configuration
-├── docs/
-│   └── screenshots/                    # Project UI & architecture screenshots
+├── .github/workflows/java-ci-cd.yml
 ├── src/
 │   ├── main/
 │   │   ├── java/com/devmart/loginapp/
-│   │   │   ├── LoginAppApplication.java # Spring Boot entry point
-│   │   │   ├── config/
-│   │   │   │   └── SecurityConfig.java  # Security filter chain & BCrypt setup
-│   │   │   └── controller/
-│   │   │       └── AuthController.java  # Request controllers & health endpoint
 │   │   └── resources/
-│   │       ├── application.properties   # App server port & configuration
-│   │       └── templates/
-│   │           ├── login.html           # Login screen template
-│   │           └── dashboard.html       # Protected user dashboard
 │   └── test/
-│       └── java/com/devmart/loginapp/
-│           └── LoginAppApplicationTests.java # Automated endpoint unit tests
-├── pom.xml                              # Maven build dependencies & plugins
-└── README.md                            # Complete developer documentation
+├── dockerfile
+├── pom.xml
+└── README.md
 ```
 
----
+## Deploy to AWS EC2
 
-## 🚀 Step-by-Step Guide: Going Live on AWS EC2
+The workflow file is `.github/workflows/java-ci-cd.yml`. It runs as a single `test-and-deploy` job on pushes to `main`.
 
-Follow these 5 sequential phases to take your project from GitHub to a live AWS EC2 instance.
+### 1. Create an EC2 instance
 
-### Phase 1: AWS EC2 Instance Provisioning
+Create an Ubuntu EC2 instance and configure its security group:
 
-1. Log in to your **AWS Management Console** and navigate to **EC2 Dashboard**.
-2. Click **Launch Instance** and select:
-   - **Name:** `java-app-server`
-   - **OS Image (AMI):** Ubuntu Server 22.04 LTS or 24.04 LTS (64-bit x86)
-   - **Instance Type:** `t2.micro` (Free Tier) or `t3.small`
-   - **Key Pair:** Select an existing key pair or generate a new `.pem` key (e.g., `ec2-dev-key.pem`).
-3. Configure **Network Settings (Security Group Inbound Rules)**:
-   - **Rule 1 (SSH):** Type `SSH`, Port `22`, Source `0.0.0.0/0` *(allows SSH access & CI/CD runner)*
-   - **Rule 2 (Web Port):** Type `Custom TCP`, Port `8080`, Source `0.0.0.0/0` *(allows web visitors)*
-4. Click **Launch Instance**. Copy the **Public IPv4 address** (e.g., `13.232.45.120`).
+- Allow TCP port `8080` for web access.
+- Allow TCP port `22` for SSH. `0.0.0.0/0` may be used for this demo because GitHub-hosted runner IPs can change; for production, restrict SSH access to trusted IP ranges or use another controlled access method.
 
----
+Keep the EC2 SSH private key available for the GitHub Actions secret.
 
-### Phase 2: EC2 Server Initialization & Systemd Setup
+### 2. Install Docker on EC2
 
-Connect to your EC2 instance via terminal/WSL and configure the server runtime environment:
+Connect to the instance as the Ubuntu user, then install and start Docker:
 
 ```bash
-# 1. Connect to EC2 via SSH
-ssh -i "path/to/ec2-dev-key.pem" ubuntu@<YOUR-EC2-PUBLIC-IP>
-
-# 2. Update system packages & install OpenJDK 17 Runtime
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y openjdk-17-jre-headless
-java -version
-
-# 3. Create deployment directory with proper permissions
-sudo mkdir -p /opt/java-login-app
-sudo chown -R ubuntu:ubuntu /opt/java-login-app
+sudo apt update
+sudo apt install -y docker.io
+sudo systemctl enable --now docker
+sudo docker --version
 ```
 
-Now, create a background `systemd` daemon configuration file:
+### 3. Add GitHub Actions secrets
 
-```bash
-sudo nano /etc/systemd/system/java-login-app.service
+In the repository, open **Settings → Secrets and variables → Actions** and add these repository secrets:
+
+| Secret | Value |
+| :--- | :--- |
+| `DOCKER_USERNAME` | Your Docker Hub username |
+| `DOCKER_PASSWORD` | Your Docker Hub password or access token |
+| `EC2_HOST` | Public IP address or hostname of the EC2 instance |
+| `EC2_USER` | SSH username for the instance, for example `ubuntu` |
+| `EC2_SSH_KEY` | Full contents of the EC2 SSH private key |
+| `PORT` | SSH port on the EC2 instance, usually `22` |
+
+### 4. Run the workflow
+
+Push a change to the `main` branch. The workflow at `.github/workflows/java-ci-cd.yml`:
+
+1. Sets up JDK 17 and runs `mvn test`.
+2. Logs in to Docker Hub and builds and pushes the image tagged `<DOCKER_USERNAME>/java:latest`.
+3. Connects to EC2 over SSH, pulls the image, and replaces the `java-app` container.
+
+The deployment stops and replaces the running container, so a short interruption in service may occur.
+
+### 5. Verify the application
+
+Open the application at `http://<EC2_PUBLIC_IP>:8080`. The health endpoint is `http://<EC2_PUBLIC_IP>:8080/health` and returns:
+
+```json
+{
+  "status": "UP",
+  "service": "java-login-app"
+}
 ```
 
-Paste the following system unit configuration:
+## Demo User Credentials
 
-```ini
-[Unit]
-Description=Java Spring Boot Authentication Application
-After=network.target
+These in-memory accounts are for demo purposes only; do not use these credentials for a real deployment.
 
-[Service]
-User=ubuntu
-WorkingDirectory=/opt/java-login-app
-ExecStart=/usr/bin/java -jar /opt/java-login-app/app.jar
-SuccessExitStatus=143
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Save and exit (`Ctrl + O`, `Enter`, `Ctrl + X`).
-
-Enable the service and grant passwordless service restart access to user `ubuntu`:
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable java-login-app
-echo "ubuntu ALL=(ALL) NOPASSWD: /bin/systemctl restart java-login-app" | sudo tee /etc/sudoers.d/java-login-app
-```
-
----
-
-### Phase 3: GitHub Actions Secrets Setup
-
-To allow GitHub Actions to copy builds and restart services on your EC2 instance securely, configure your repository secrets:
-
-1. Go to **GitHub Repository** → **Settings** → **Secrets and variables** → **Actions**.
-2. Click **New repository secret** and add the following 3 environment secrets:
-
-| Secret Name | Value Description | Example Value |
+| Role | Username | Password |
 | :--- | :--- | :--- |
-| `EC2_HOST` | Public IPv4 address of your running EC2 instance | `13.232.45.120` |
-| `EC2_USER` | Default SSH username for Ubuntu instances | `ubuntu` |
-| `EC2_SSH_KEY` | Full raw text content of your `.pem` private key file | `-----BEGIN RSA PRIVATE KEY----- ...` |
+| Administrator | `admin` | `admin123` |
+| Standard user | `engineer` | `devops2026` |
 
----
+## Application Endpoints
 
-### Phase 4: Running the Pipeline & Automated Deployment
-
-Every push to the `main` branch automatically triggers the workflow `.github/workflows/java-ci.yml`.
-
-To deploy manually or trigger a build:
-
-1. Commit and push any code change to `main`:
-   ```bash
-   git add .
-   git commit -m "feat: updated user dashboard design"
-   git push origin main
-   ```
-2. Navigate to the **Actions** tab in GitHub to watch live build logs:
-   - **`build-and-test` Job:** Compiles Java code, runs JUnit unit tests, and outputs `target/app.jar`.
-   - **`deploy-to-ec2` Job:** Transports `app.jar` via SCP to `/opt/java-login-app/` on EC2, restarts the `systemd` background service, and runs an HTTP health check (`curl -f http://localhost:8080/health`).
-
----
-
-### Phase 5: Verification & Health Check
-
-Once GitHub Actions shows a green tick (`✅`), verify your live application:
-
-1. Open your web browser and navigate to:
-   ```text
-   http://<YOUR-EC2-PUBLIC-IP>:8080
-   ```
-2. Verify the application health endpoint:
-   ```text
-   http://<YOUR-EC2-PUBLIC-IP>:8080/health
-   ```
-
-   *Expected Response:*
-   ```json
-   {
-     "status": "UP",
-     "service": "java-login-app"
-   }
-   ```
-
----
-
-## 🔑 Demo User Credentials
-
-Test application authentication and role authorization using these default accounts:
-
-| User Role | Username | Password | Access Rights |
+| Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
-| **Administrator** | `admin` | `admin123` | Full dashboard access (`ROLE_ADMIN`) |
-| **Standard User** | `engineer` | `devops2026` | User dashboard access (`ROLE_USER`) |
+| `GET` | `/login` | Public | Login form |
+| `POST` | `/login` | Public | Processes login credentials |
+| `GET` | `/dashboard` | Authenticated | Protected dashboard |
+| `POST` | `/logout` | Authenticated | Ends the session |
+| `GET` | `/health` | Public | Health status |
 
----
+## Run Tests
 
-## 🌐 Application Endpoints & Security Matrix
-
-| HTTP Method | Route Endpoint | Authentication Level | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/login` | Public | Renders sign-in form page |
-| `POST` | `/login` | Public | Validates user credentials & sets session cookie |
-| `GET` | `/dashboard` | Authenticated | Protected landing dashboard for authenticated users |
-| `POST` | `/logout` | Authenticated | Clears active session and redirects to `/login?logout=true` |
-| `GET` | `/health` | Public | Deployment health check API |
-
----
-
-## 🧪 Automated Testing
-
-The project includes unit tests using Spring Boot's test suite and `MockMvc`. To execute tests locally:
+Run the test suite locally with:
 
 ```bash
 mvn test
 ```
 
-### Included Test Cases:
-- `healthEndpointReturnsUp()`: Verifies HTTP 200 OK and status JSON response from `/health`.
-- `loginWithValidCredentialsSucceeds()`: Tests valid user login and session redirection to `/dashboard`.
-- `loginWithInvalidCredentialsFails()`: Verifies failed login redirects to `/login?error=true`.
+## Troubleshooting
 
----
-
-## 🔧 Server Management & Troubleshooting
-
-### Useful EC2 Management Commands
-If you need to inspect or manage the application directly on your EC2 instance:
-
-```bash
-# Check service status
-sudo systemctl status java-login-app
-
-# Restart the application manually
-sudo systemctl restart java-login-app
-
-# Stop/Start the application
-sudo systemctl stop java-login-app
-sudo systemctl start java-login-app
-
-# View live application logs
-sudo journalctl -u java-login-app -f
-```
-
-### Troubleshooting Common Issues
-
-| Issue | Cause | Solution |
-| :--- | :--- | :--- |
-| **Browser times out** | EC2 Security Group blocking port 8080 | Add an Inbound Rule allowing TCP port `8080` from `0.0.0.0/0`. |
-| **GitHub Action SSH error** | Incorrect `EC2_SSH_KEY` or `EC2_HOST` | Ensure the entire contents of your `.pem` key (including header/footer) are copied into GitHub Secrets. |
-| **`systemctl restart` permission denied** | Sudoers configuration missing | Re-run `echo "ubuntu ALL=(ALL) NOPASSWD: /bin/systemctl restart java-login-app" \| sudo tee /etc/sudoers.d/java-login-app`. |
-| **App fails on startup** | Port 8080 already in use | Identify process using port 8080 via `sudo lsof -i :8080` and terminate it (`sudo kill -9 <PID>`). |
-
----
-
-## 📜 License
-
-This project is licensed under the [MIT License](LICENSE).
+| Issue | Check |
+| :--- | :--- |
+| Browser cannot connect | Confirm the EC2 security group allows inbound TCP port `8080`. |
+| GitHub Actions SSH error | Check `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`, and `PORT`. |
+| Container is not running | On EC2, check `sudo docker ps -a` and inspect `sudo docker logs java-app`. |
+| Application logs are needed | Run `sudo docker logs --tail 100 java-app` on EC2. |
